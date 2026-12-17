@@ -1,5 +1,7 @@
 """Tests para app.services.pdf_generator module."""
 
+import os
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from app.services.pdf_generator import PDFGenerator
@@ -7,6 +9,24 @@ from app.services.pdf_generator import PDFGenerator
 
 class TestGenerarReporte:
     """Tests para el método generar_reporte."""
+
+    def test_returned_pdf_exists_non_empty_and_starts_with_pdf_header(
+        self, sample_analisis
+    ):
+        """Test el PDF devuelto existe al retornar, no está vacío y empieza con %PDF."""
+        generator = PDFGenerator()
+
+        ruta_pdf = generator.generar_reporte(sample_analisis)
+
+        assert ruta_pdf is not None
+        try:
+            assert os.path.exists(ruta_pdf)
+            contenido = Path(ruta_pdf).read_bytes()
+            assert len(contenido) > 0
+            assert contenido.startswith(b"%PDF")
+        finally:
+            if os.path.exists(ruta_pdf):
+                os.remove(ruta_pdf)
 
     def test_happy_path_returns_pdf_path(self, sample_analisis):
         """Test happy path devuelve ruta de archivo PDF."""

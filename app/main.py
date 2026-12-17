@@ -55,6 +55,7 @@ def main() -> None:
             preferencias = str(usuario["preferencias_busqueda"])
 
             logger.info(f"\n--- Procesando reporte para: {nombre} ({email}) ---")
+            ruta_pdf: str | None = None
 
             try:
                 logger.info("  -> Analizando datos según preferencias...")
@@ -81,13 +82,20 @@ def main() -> None:
                 )
 
             except Exception:
-                logger.error(f"  Fallo aislado al procesar al usuario {nombre}")
+                logger.exception("  Fallo aislado al procesar al usuario %s", nombre)
                 continue
 
             finally:
                 # Esto se ejecuta siempre, haya fallado o no, para limpiar la basura
-                if "ruta_pdf" in locals() and ruta_pdf and os.path.exists(ruta_pdf):
-                    os.remove(ruta_pdf)
+                if ruta_pdf and os.path.exists(ruta_pdf):
+                    try:
+                        os.remove(ruta_pdf)
+                    except OSError as e:
+                        logger.warning(
+                            "  No se pudo eliminar el PDF temporal %s: %s",
+                            ruta_pdf,
+                            e,
+                        )
 
         logger.info(
             "\nPipeline ejecutado con éxito para todos los suscriptores. Misión cumplida."

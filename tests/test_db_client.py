@@ -1,4 +1,4 @@
-﻿"""Tests para app.services.db_client module."""
+"""Tests para app.services.db_client module."""
 
 from unittest.mock import MagicMock, patch
 
@@ -74,7 +74,9 @@ class TestGuardarEstadisticas:
         """Test inserción exitosa llama a Supabase."""
         mock_client = MagicMock()
         mock_execute = MagicMock()
-        mock_client.table.return_value.insert.return_value.execute.return_value = mock_execute
+        mock_client.table.return_value.insert.return_value.execute.return_value = (
+            mock_execute
+        )
 
         with patch("app.services.db_client.create_client", return_value=mock_client):
             client = DatabaseClient()
@@ -130,7 +132,9 @@ class TestGuardarEstadisticas:
         analisis = {
             "hay_datos": True,
             "total_ofertas": 5,
-            "top_tecnologias": [{"nombre": "python", "cantidad": "diez"}],  # string no int
+            "top_tecnologias": [
+                {"nombre": "python", "cantidad": "diez"}
+            ],  # string no int
         }
         mock_client = MagicMock()
 

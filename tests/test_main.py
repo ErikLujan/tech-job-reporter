@@ -1,5 +1,6 @@
 """Tests de integración para app.main module."""
 
+import os
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -205,3 +206,123 @@ class TestMainPipeline:
             main()
 
         assert exc_info.value.code == 1
+
+    @patch("app.main.DatabaseClient")
+    @patch("app.main.DataAnalyzer")
+    @patch("app.main.PDFGenerator")
+    @patch("app.main.EmailSender")
+    @patch("app.main.AIClient")
+    def test_pdf_exists_at_send_time_and_is_removed_after_iteration(
+        self,
+        mock_ai_client_class,
+        mock_email_sender_class,
+        mock_pdf_generator_class,
+        mock_analyzer_class,
+        mock_db_client_class,
+        sample_ofertas,
+        sample_suscriptores,
+        sample_analisis,
+        tmp_path,
+    ):
+        """Test la ruta del PDF existe al enviar y se borra al cerrar la iteración."""
+        mock_db = MagicMock()
+        mock_db.obtener_ofertas_recientes.return_value = sample_ofertas
+        mock_db.obtener_suscriptores.return_value = sample_suscriptores[:1]
+        mock_db_client_class.return_value = mock_db
+
+        mock_analyzer = MagicMock()
+        mock_analyzer.generar_estadisticas.return_value = sample_analisis
+        mock_analyzer_class.return_value = mock_analyzer
+
+        mock_ai = MagicMock()
+        mock_ai.generar_resumen.return_value = "AI summary"
+        mock_ai_client_class.return_value = mock_ai
+
+        ruta_pdf = tmp_path / "reporte.pdf"
+
+        def fake_generar_reporte(_datos):
+            ruta_pdf.write_bytes(b"%PDF-1.4 test")
+            return str(ruta_pdf)
+
+        mock_pdf = MagicMock()
+        mock_pdf.generar_reporte.side_effect = fake_generar_reporte
+        mock_pdf_generator_class.return_value = mock_pdf
+
+        visto: dict[str, object] = {}
+
+        def fake_enviar_reporte(
+            *, datos_analisis, destinatario, nombre_usuario, ruta_pdf=None
+        ):
+            visto["ruta_pdf"] = ruta_pdf
+            visto["existe_al_enviar"] = bool(ruta_pdf and os.path.exists(ruta_pdf))
+
+        mock_email = MagicMock()
+        mock_email.enviar_reporte.side_effect = fake_enviar_reporte
+        mock_email_sender_class.return_value = mock_email
+
+        main()
+
+        assert visto["ruta_pdf"] == str(ruta_pdf)
+        assert visto["existe_al_enviar"] is True
+        assert not ruta_pdf.exists()
+
+    @patch("app.main.DatabaseClient")
+    @patch("app.main.DataAnalyzer")
+    @patch("app.main.PDFGenerator")
+    @patch("app.main.EmailSender")
+    @patch("app.main.AIClient")
+    def test_remove_failure_does_not_stop_next_subscriber(
+        self,
+        mock_ai_client_class,
+        mock_email_sender_class,
+        mock_pdf_generator_class,
+        mock_analyzer_class,
+        mock_db_client_class,
+        sample_ofertas,
+        sample_suscriptores,
+        sample_analisis,
+        tmp_path,
+    ):
+        """Test fallo de os.remove en un suscriptor no frena al siguiente."""
+        mock_db = MagicMock()
+        mock_db.obtener_ofertas_recientes.return_value = sample_ofertas
+        mock_db.obtener_suscriptores.return_value = sample_suscriptores[:2]
+        mock_db_client_class.return_value = mock_db
+
+        mock_analyzer = MagicMock()
+        mock_analyzer.generar_estadisticas.return_value = sample_analisis
+        mock_analyzer_class.return_value = mock_analyzer
+
+        mock_ai = MagicMock()
+        mock_ai.generar_resumen.return_value = "AI summary"
+        mock_ai_client_class.return_value = mock_ai
+
+        contador = {"n": 0}
+
+        def fake_generar_reporte(_datos):
+            contador["n"] += 1
+            ruta = tmp_path / f"reporte_{contador['n']}.pdf"
+            ruta.write_bytes(b"%PDF-1.4 test")
+            return str(ruta)
+
+        mock_pdf = MagicMock()
+        mock_pdf.generar_reporte.side_effect = fake_generar_reporte
+        mock_pdf_generator_class.return_value = mock_pdf
+
+        mock_email = MagicMock()
+        mock_email_sender_class.return_value = mock_email
+
+        remove_real = os.remove
+        llamadas_remove = {"n": 0}
+
+        def remove_fallido(path: str) -> None:
+            llamadas_remove["n"] += 1
+            if llamadas_remove["n"] == 1:
+                raise OSError("permiso denegado")
+            remove_real(path)
+
+        with patch("app.main.os.remove", side_effect=remove_fallido):
+            main()
+
+        assert mock_email.enviar_reporte.call_count == 2
+        assert mock_analyzer.generar_estadisticas.call_count == 2

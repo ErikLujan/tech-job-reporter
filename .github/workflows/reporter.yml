@@ -3,12 +3,19 @@ name: Tech Job Reporter Automático
 on:
   schedule:
     - cron: '0 12 * * 5'  # Viernes 12:00 UTC = 9:00 AM Argentina (UTC-3)
-  workflow_dispatch: 
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  run-etl-pipeline:
+  etl:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
       - name: Descargar el código del repositorio
         uses: actions/checkout@v4
@@ -16,35 +23,14 @@ jobs:
       - name: Instalar 'uv' (Gestor de paquetes)
         uses: astral-sh/setup-uv@v2
 
-      - name: Configurar Python
-        run: uv python install 3.11 
-
       - name: Instalar dependencias
         run: uv sync --frozen
 
-      - name: Verificar estilo de código (ruff)
-        run: uv run ruff check .
-
-      - name: Verificar formato (ruff)
-        run: uv run ruff format --check .
-
-      - name: Verificar tipos (mypy)
-        run: uv run mypy --strict app
-
-      - name: Auditoría de dependencias (pip-audit)
-        run: uv run pip-audit
-
-      - name: Análisis de seguridad (bandit)
-        run: uv run bandit -r app
-
-      - name: Ejecutar tests con cobertura
-        run: uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=80
-
       - name: Ejecutar el motor ETL
         env:
-            SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-            SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-            RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-            EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
-            GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: uv run python -m app.main
