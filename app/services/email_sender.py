@@ -1,3 +1,4 @@
+import base64
 import logging
 
 import resend
@@ -29,6 +30,7 @@ class EmailSender:
         destinatario: str,
         nombre_usuario: str,
         ruta_pdf: str | None = None,
+        preferencias_busqueda: str | None = None,
     ) -> None:
         """
         Toma los datos analizados, renderiza el HTML y dispara el correo al suscriptor.
@@ -39,6 +41,7 @@ class EmailSender:
         - destinatario (str): El email del usuario que recibe el reporte.
         - nombre_usuario (str): El nombre del usuario.
         - ruta_pdf (str | None): Ruta local al archivo PDF generado, opcional.
+        - preferencias_busqueda (str | None): Preferencia de búsqueda del suscriptor, para mostrarla en el reporte.
         """
 
         if not datos_analisis.get("hay_datos"):
@@ -56,12 +59,13 @@ class EmailSender:
                 top_tecnologias=datos_analisis["top_tecnologias"],
                 dream_jobs=datos_analisis.get("dream_jobs", []),
                 ai_summary=datos_analisis.get("ai_summary", ""),
+                preferencias_busqueda=preferencias_busqueda or "",
             )
 
             parametros_email: dict[str, object] = {
                 "from": settings.EMAIL_SENDER,
                 "to": [destinatario],
-                "subject": f"🔥 Tech Job Report para {nombre_usuario}: {datos_analisis['total_ofertas']} nuevas ofertas",
+                "subject": f"Tech Job Report para {nombre_usuario}: {datos_analisis['total_ofertas']} nuevas ofertas",
                 "html": html_renderizado,
             }
 
@@ -73,7 +77,7 @@ class EmailSender:
                     parametros_email["attachments"] = [
                         {
                             "filename": "Tech_Report_Semanal.pdf",
-                            "content": contenido_pdf,
+                            "content": base64.b64encode(contenido_pdf).decode(),
                         }
                     ]
                 except OSError as e:
@@ -103,8 +107,8 @@ class EmailSender:
             parametros_email: dict[str, object] = {
                 "from": settings.EMAIL_SENDER,
                 "to": [destinatario],
-                "subject": f"⚠️ Tech Job Report: Sin novedades para {nombre_usuario}",
-                "text": f"Hola {nombre_usuario}.\n\nEl motor de automatización se ejecutó correctamente, pero esta semana no se encontraron nuevas ofertas laborales que coincidan con tus preferencias de búsqueda.\n\n¡La próxima semana habrá más suerte!",
+                "subject": f"Tech Job Report: Sin novedades para {nombre_usuario}",
+                "text": f"Hola {nombre_usuario}.\n\nEl motor de automatización se ejecutó correctamente, pero esta semana no se encontraron nuevas ofertas laborales que coincidan con tus preferencias de búsqueda.\n\nLa próxima semana habrá más suerte.",
             }
             resend.Emails.send(parametros_email)  # type: ignore[arg-type]  # resend no tiene stub público de SendParams
             logger.info(

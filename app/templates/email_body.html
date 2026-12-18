@@ -3,100 +3,236 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reporte Semanal de Ofertas Laborales</title>
+    <title>Tech Job Market Report</title>
     <style>
-        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
-        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
-        img { -ms-interpolation-mode: bicubic; }
-
+        body, table, td, a {
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+        table, td {
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+        img {
+            -ms-interpolation-mode: bicubic;
+        }
         body {
             margin: 0;
             padding: 0;
-            background-color: #f4f7f6;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #333333;
+            background-color: #f3f4f6;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: #1f2937;
+            line-height: 1.6;
         }
         .container {
-            max-width: 600px;
-            margin: 20px auto;
+            max-width: 640px;
+            margin: 24px auto;
             background-color: #ffffff;
-            border-radius: 8px;
+            border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
         .header {
-            background-color: #2563eb;
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
             color: #ffffff;
-            padding: 30px 20px;
+            padding: 32px 24px;
             text-align: center;
         }
         .header h1 {
-            margin: 0;
-            font-size: 24px;
-            letter-spacing: 0.5px;
+            margin: 0 0 12px 0;
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
         .header p {
-            margin: 10px 0 0 0;
-            font-size: 14px;
+            margin: 0;
+            font-size: 15px;
             opacity: 0.9;
         }
         .content {
-            padding: 30px 20px;
+            padding: 28px 24px;
+        }
+        .search-chip {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1e40af;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            border: 1px solid #bfdbfe;
         }
         .summary-box {
-            background-color: #eef2ff;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
             border-left: 4px solid #2563eb;
-            padding: 15px;
-            margin-bottom: 25px;
-            border-radius: 0 4px 4px 0;
+            padding: 16px;
+            margin-bottom: 24px;
+            border-radius: 8px;
         }
         .summary-box p {
             margin: 0;
-            font-size: 16px;
+            font-size: 15px;
+            color: #334155;
         }
         .summary-box strong {
             color: #1e40af;
-            font-size: 18px;
+            font-size: 17px;
         }
-        
+        .ai-box {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-left: 4px solid #22c55e;
+            padding: 16px;
+            margin-bottom: 24px;
+            border-radius: 8px;
+        }
+        .ai-box h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #15803d;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ai-box p {
+            margin: 0;
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.5;
+        }
+        .section-title {
+            font-size: 17px;
+            color: #111827;
+            font-weight: 700;
+            margin: 0 0 14px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-note {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 14px;
+        }
+        .dream-jobs {
+            margin-bottom: 24px;
+        }
+        .job-card {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        .job-card h3 {
+            margin: 0 0 6px 0;
+            font-size: 16px;
+            color: #2563eb;
+            font-weight: 700;
+        }
+        .job-card p {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: #4b5563;
+        }
+        .job-link {
+            display: inline-block;
+            background-color: #2563eb;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
         .tech-table {
             width: 100%;
-            border-collapse: collapse;
-            margin-top: 10px;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 8px;
         }
         .tech-table th {
             background-color: #f8fafc;
-            color: #475569;
+            color: #6b7280;
             text-align: left;
-            padding: 12px;
-            font-size: 14px;
+            padding: 14px 12px;
+            font-size: 12px;
+            font-weight: 700;
             text-transform: uppercase;
-            border-bottom: 2px solid #e2e8f0;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid #e5e7eb;
         }
         .tech-table td {
-            padding: 12px;
-            border-bottom: 1px solid #e2e8f0;
-            font-size: 15px;
-            color: #1e293b;
+            padding: 14px 12px;
+            font-size: 14px;
+            color: #374151;
+            border-bottom: 1px solid #e5e7eb;
         }
         .tech-table tr:last-child td {
             border-bottom: none;
         }
-        .badge {
-            background-color: #dbeafe;
-            color: #1d4ed8;
-            padding: 4px 8px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: bold;
+        .tech-table tr:hover td {
+            background-color: #f9fafb;
+        }
+        .tech-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1e40af;
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .tech-badge.match {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+        .count-badge {
+            background-color: #e5e7eb;
+            color: #374151;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
         }
         .footer {
             background-color: #f8fafc;
             text-align: center;
             padding: 20px;
             font-size: 12px;
-            color: #64748b;
-            border-top: 1px solid #e2e8f0;
+            color: #9ca3af;
+            border-top: 1px solid #e5e7eb;
+        }
+        .footer p {
+            margin: 4px 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .container {
+                max-width: 100%;
+                margin: 16px auto;
+                border-radius: 0;
+            }
+            .header {
+                padding: 24px 20px;
+            }
+            .content {
+                padding: 20px;
+            }
+            .tech-table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+            .job-card {
+                padding: 14px;
+            }
         }
     </style>
 </head>
@@ -104,38 +240,43 @@
     <div class="container">
         <div class="header">
             <h1>Tech Job Market Report</h1>
-            <p>Resumen automatizado de la última semana</p>
+            <p>Resumen automatizado del mercado laboral</p>
         </div>
 
         <div class="content">
+            {% if preferencias_busqueda %}
+            <div class="search-chip">
+                Búsqueda: {{ preferencias_busqueda }}
+            </div>
+            {% endif %}
+
             <div class="summary-box">
-                <p>Se han analizado un total de <strong>{{ total_ofertas }} nuevas ofertas laborales</strong> en los últimos 7 días.</p>
+                <p>Se han analizado <strong>{{ total_ofertas }} nuevas ofertas laborales</strong> en los últimos 7 días.</p>
             </div>
 
             {% if ai_summary %}
-            <div style="background-color: #f0fdf4; border-left: 4px solid #16a34a; padding: 15px; margin-bottom: 25px; border-radius: 4px;">
-                <h3 style="margin: 0 0 10px 0; font-size: 16px; color: #166534;">🤖 AI Market Insight</h3>
-                <p style="margin: 0; font-size: 14px; color: #152828; line-height: 1.5; font-style: italic;">
-                    "{{ ai_summary }}"
-                </p>
+            <div class="ai-box">
+                <h3>AI Market Insight</h3>
+                <p>"{{ ai_summary }}"</p>
             </div>
             {% endif %}
 
             {% if dream_jobs %}
-            <h2 style="font-size: 18px; color: #334155; margin-bottom: 15px;">⭐ Dream Jobs Destacados</h2>
-            <div style="margin-bottom: 25px;">
+            <div class="dream-jobs">
+                <div class="section-title">Dream Jobs que coinciden con tu búsqueda: {{ preferencias_busqueda or "—" }}</div>
                 {% for job in dream_jobs %}
-                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 15px; margin-bottom: 10px;">
-                    <h3 style="margin: 0 0 5px 0; font-size: 16px; color: #1e40af;">{{ job.titulo }}</h3>
-                    <p style="margin: 0 0 8px 0; font-size: 14px; color: #475569;">🏢 Nombre de la empresa: {{ job.empresa }}</p>
-                    <a href="{{ job.enlace }}" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; margin-top: 5px;">Ver Oferta</a>
+                <div class="job-card">
+                    <h3>{{ job.titulo }}</h3>
+                    <p>{{ job.empresa }}</p>
+                    <a href="{{ job.enlace }}" class="job-link">Ver Oferta</a>
                 </div>
                 {% endfor %}
             </div>
             {% endif %}
 
-            <h2 style="font-size: 18px; color: #334155; margin-bottom: 15px;">🔥 Top Tecnologías Más Demandadas</h2>
-            
+            <div class="section-title">Top Tecnologías Más Demandadas</div>
+            <div class="section-note">Top tecnologías del mercado general (últimos 7 días)</div>
+
             <table class="tech-table">
                 <thead>
                     <tr>
@@ -145,9 +286,18 @@
                 </thead>
                 <tbody>
                     {% for tech in top_tecnologias %}
+                    {% set preferencia_lower = (preferencias_busqueda or "")|lower %}
+                    {% set es_match = preferencia_lower and preferencia_lower in tech.nombre|lower %}
                     <tr>
-                        <td><strong>{{ tech.nombre }}</strong></td>
-                        <td style="text-align: right;"><span class="badge">{{ tech.cantidad }}</span></td>
+                        <td>
+                            <strong>{{ tech.nombre }}</strong>
+                            {% if es_match %}
+                            <span class="tech-badge match">Coincide con tu búsqueda</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="count-badge">{{ tech.cantidad }}</span>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

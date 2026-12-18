@@ -1,0 +1,36 @@
+name: Tech Job Scraper Diario
+
+on:
+  schedule:
+    - cron: '0 6 * * *'  # Diario 06:00 UTC = 03:00 AM Argentina (UTC-3)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar 'uv' (Gestor de paquetes)
+        uses: astral-sh/setup-uv@v2
+
+      - name: Instalar dependencias
+        run: uv sync --frozen
+
+      - name: Instalar Playwright Chromium
+        run: uv run playwright install chromium
+
+      - name: Ejecutar scraper (todas las tecnologías)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: uv run python -m app.main scrape --todas

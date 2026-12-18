@@ -1,5 +1,6 @@
 """Tests para app.services.email_sender module."""
 
+import base64
 from unittest.mock import MagicMock, mock_open, patch
 
 import pytest
@@ -128,9 +129,11 @@ class TestEnviarReporte:
         attachments = call_args.get("attachments", [])
         assert len(attachments) == 1
         assert attachments[0]["filename"] == "Tech_Report_Semanal.pdf"
-        # El contenido debe ser bytes, no lista de ints
-        assert isinstance(attachments[0]["content"], bytes)
-        assert attachments[0]["content"] == pdf_content
+        # El contenido debe ser base64 string (Resend API requirement)
+        content = attachments[0]["content"]
+        assert isinstance(content, str)
+        decoded = base64.b64decode(content)
+        assert decoded == pdf_content
 
     def test_template_receives_correct_context(self, sample_analisis):
         """Test template recibe todas las variables de contexto esperadas."""

@@ -2,7 +2,7 @@ name: Tech Job Reporter Automático
 
 on:
   schedule:
-    - cron: '0 12 * * 5'  # Viernes 12:00 UTC = 9:00 AM Argentina (UTC-3)
+    - cron: '30 12 * * *'  # Diario 12:30 UTC = 9:30 AM Argentina (UTC-3)
   workflow_dispatch:
 
 permissions:

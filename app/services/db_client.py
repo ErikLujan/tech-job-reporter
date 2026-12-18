@@ -1,13 +1,14 @@
 import logging
 import time
+import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from postgrest import APIError
-from supabase import Client, create_client
 
 from app.core.config import settings
+from supabase import Client, create_client
 
 logger = logging.getLogger(__name__)
 
@@ -208,13 +209,104 @@ class DatabaseClient:
         logger.info("Se extrajeron %s ofertas exitosamente", len(datos))
         return datos
 
-    def guardar_estadisticas(self, datos_analisis: dict[str, object]) -> None:
+    def obtener_ofertas_no_reportadas(self, dias: int = 1) -> list[dict[str, object]]:
         """
-        Guarda las métricas del reporte semanal en la base de datos
+        Consulta ofertas que aún no han sido reportadas a los suscriptores.
+
+        Filtra ofertas de los últimos N días cuyo id no aparece en
+        ofertas_reportadas (idempotencia: una oferta reportada no se vuelve a enviar).
+
+        **Args:**
+        - **dias** (int): Ventana de días hacia atrás para buscar ofertas. Por defecto 1.
+
+        **Returns:**
+        - **list[dict]**: Lista de ofertas no reportadas, ordenada por creado_en asc.
+
+        **Raises:**
+        - **APIError**: En errores fatales de base de datos.
+        - **Exception**: En errores transitorios persistentes tras reintentos.
+        """
+
+        fecha_limite = (datetime.now(UTC) - timedelta(days=dias)).isoformat()
+
+        logger.info(
+            "Buscando ofertas no reportadas desde: %s (ventana=%ddias)",
+            fecha_limite,
+            dias,
+        )
+
+        def _query_ids_reportadas() -> list[str]:
+            respuesta = (
+                self.cliente.table("ofertas_reportadas").select("oferta_id").execute()
+            )
+            filas = cast(list[dict[str, object]], respuesta.data or [])
+            return [str(fila["oferta_id"]) for fila in filas if fila.get("oferta_id")]
+
+        def _query_ofertas(ids_excluir: list[str]) -> list[dict[str, object]]:
+            builder = (
+                self.cliente.table("ofertas_laborales")
+                .select("*")
+                .gte("creado_en", fecha_limite)
+                .order("creado_en")
+            )
+            if ids_excluir:
+                builder = builder.not_.in_("id", ids_excluir)
+            respuesta = builder.execute()
+            return cast(list[dict[str, object]], respuesta.data or [])
+
+        ids_reportadas = self._execute_with_retry(
+            _query_ids_reportadas, "obtener_ofertas_reportadas_ids"
+        )
+        ofertas = self._execute_with_retry(
+            lambda: _query_ofertas(ids_reportadas),
+            "obtener_ofertas_laborales_ventana",
+        )
+
+        logger.info(
+            "Se encontraron %s ofertas no reportadas (%s totales en ventana, %s ya reportadas)",
+            len(ofertas),
+            len(ofertas) + len(ids_reportadas),
+            len(ids_reportadas),
+        )
+        return ofertas
+
+    def marcar_ofertas_reportadas(self, oferta_ids: list[uuid.UUID]) -> None:
+        """
+        Marca ofertas como reportadas para evitar reenvíos futuros.
+
+        Usa upsert con on_conflict en oferta_id para ser idempotente:
+        si una oferta ya estaba marcada, no se duplica.
+
+        **Args:**
+        - **oferta_ids** (list[uuid.UUID]): IDs de ofertas a marcar como reportadas.
+
+        **Raises:**
+        - **APIError**: En errores fatales de base de datos.
+        - **Exception**: En errores transitorios persistentes tras reintentos.
+        """
+
+        if not oferta_ids:
+            logger.info("No hay ofertas para marcar como reportadas.")
+            return
+
+        payload = [{"oferta_id": str(oid)} for oid in oferta_ids]
+
+        def _insert() -> None:
+            self.cliente.table("ofertas_reportadas").upsert(
+                payload, on_conflict="oferta_id", ignore_duplicates=True
+            ).execute()
+
+        self._execute_with_retry(_insert, "marcar_ofertas_reportadas")
+        logger.info("%s ofertas marcadas como reportadas en Supabase.", len(oferta_ids))
+
+    def guardar_estadisticas_diarias(self, datos_analisis: dict[str, object]) -> None:
+        """
+        Guarda las métricas del reporte diario en la base de datos
         para permitir análisis histórico en el futuro.
 
         **Args:**
-            datos_analisis (dict): Diccionario generado por DataAnalyzer con las métricas de la semana. Debe contener al menos las claves 'hay_datos', 'total_ofertas' y 'top_tecnologias'.
+            datos_analisis (dict): Diccionario con las métricas del día. Debe contener
+            al menos las claves 'hay_datos', 'total_ofertas' y 'top_tecnologias'.
 
         **Returns**: None
 
@@ -224,7 +316,7 @@ class DatabaseClient:
         - **Exception**: En errores transitorios persistentes tras reintentos.
         """
         if not datos_analisis.get("hay_datos"):
-            logger.info("No hay datos nuevos para guardar en el historial.")
+            logger.info("No hay datos nuevos para guardar en el historial diario.")
             return
 
         # Validamos estructura del payload antes de insertar
@@ -234,7 +326,7 @@ class DatabaseClient:
             )
         except (KeyError, ValueError) as e:
             logger.error(
-                "Validación de payload fallida para guardar_estadisticas: %s", e
+                "Validación de payload fallida para guardar_estadisticas_diarias: %s", e
             )
             raise ValueError(f"Estructura de top_tecnologias inválida: {e}") from e
 
@@ -244,10 +336,21 @@ class DatabaseClient:
         }
 
         def _insert() -> None:
-            self.cliente.table("estadisticas_semanales").insert(payload).execute()  # type: ignore[arg-type]  # payload dict compatible with JSON
+            self.cliente.table("estadisticas_diarias").insert(payload).execute()  # type: ignore[arg-type]
 
-        self._execute_with_retry(_insert, "guardar_estadisticas")
-        logger.info("Estadísticas semanales guardadas en Supabase exitosamente.")
+        self._execute_with_retry(_insert, "guardar_estadisticas_diarias")
+        logger.info("Estadísticas diarias guardadas en Supabase exitosamente.")
+
+    # --- Deprecated alias ---
+    def guardar_estadisticas(self, datos_analisis: dict[str, object]) -> None:
+        """
+        Deprecated: usar guardar_estadisticas_diarias en su lugar.
+        Mantido por compatibilidad con código existente.
+        """
+        logger.warning(
+            "guardar_estadisticas está deprecado; usar guardar_estadisticas_diarias."
+        )
+        return self.guardar_estadisticas_diarias(datos_analisis)
 
     def obtener_suscriptores(self) -> list[dict[str, object]]:
         """
@@ -257,7 +360,7 @@ class DatabaseClient:
         - **list[dict]**: Lista de suscriptores activos.
 
         **Raises:**
-        - **APIError**: En errores fatales de base de datos (auth, schema, permisos).
+        - **APIError**: En errores fatales de base de datos.
         - **Exception**: En errores transitorios persistentes tras reintentos.
         """
 
@@ -268,7 +371,7 @@ class DatabaseClient:
                 .eq("activo", True)
                 .execute()
             )
-            return respuesta.data  # type: ignore[return-value]  # Supabase devuelve list[JSON], compatible con list[dict[str, object]]
+            return respuesta.data  # type: ignore[return-value]
 
         suscriptores = self._execute_with_retry(_query, "obtener_suscriptores")
         logger.info("Se encontraron %s suscriptores activos.", len(suscriptores))
