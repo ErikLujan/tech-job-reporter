@@ -7,6 +7,20 @@ CHART_COLOR = "#2563eb"
 CHART_STYLE = "default"  # estilo integrado de matplotlib (seaborn no está en deps)
 FIGURE_SIZE = (10, 6)
 
+# Ventana (en días) para buscar ofertas no reportadas en el ETL diario
+DIAS_VENTANA_REPORTE: int = 1
+
+# Tecnologías predefinidas para el flag --todas
+TECNOLOGIAS_PREDETERMINADAS = [
+    "python",
+    "javascript",
+    "java",
+    "go",
+    "rust",
+    "data",
+    "devops",
+]
+
 
 class Settings(BaseSettings):
     """
@@ -31,6 +45,11 @@ class Settings(BaseSettings):
     # API key de Gemini
     GEMINI_API_KEY: str
     GEMINI_MODEL: str = "gemini-2.5-flash"
+
+    # Configuración del scraper
+    REMOTEOK_BASE_URL: str = "https://remoteok.com"
+    SCRAPER_TIMEOUT_SECONDS: int = 60
+    PLAYWRIGHT_HEADLESS: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",

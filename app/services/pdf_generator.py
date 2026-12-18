@@ -151,9 +151,16 @@ class PDFGenerator:
 
         except Exception:
             logger.exception("Error al generar el PDF o el gráfico")
+            if os.path.exists(ruta_pdf):
+                try:
+                    os.remove(ruta_pdf)
+                except OSError as exc:
+                    logger.warning(
+                        "No se pudo eliminar el PDF temporal %s: %s", ruta_pdf, exc
+                    )
             return None
 
         finally:
-            for path in (ruta_grafico, ruta_pdf):
-                if os.path.exists(path):
-                    os.remove(path)
+            # El PDF devuelto lo elimina quien lo consume (app.main)
+            if os.path.exists(ruta_grafico):
+                os.remove(ruta_grafico)

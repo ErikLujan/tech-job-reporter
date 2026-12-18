@@ -1,0 +1,53 @@
+name: Calidad de código
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - name: Descargar el código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar 'uv' (Gestor de paquetes)
+        uses: astral-sh/setup-uv@v2
+
+      - name: Instalar dependencias
+        run: uv sync --frozen
+
+      - name: Verificar estilo de código (ruff)
+        run: uv run ruff check .
+
+      - name: Verificar formato (ruff)
+        run: uv run ruff format --check .
+
+      - name: Verificar tipos (mypy)
+        run: uv run mypy --strict app
+
+      - name: Ejecutar tests con cobertura
+        run: uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=80
+
+      - name: Análisis de seguridad (bandit)
+        run: uv run bandit -r app
+
+      # Advisory hasta revisión 2027-01-31: baseline 169 advisories en 15 paquetes
+      # transitivos (pillow, filelock, pyjwt, cryptography, etc.).
+      - name: Auditoría de dependencias (pip-audit)
+        continue-on-error: true
+        run: uv run pip-audit

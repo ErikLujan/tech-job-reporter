@@ -32,6 +32,7 @@ tech_report.pdf
 # Sistema Operativo
 .DS_Store
 Thumbs.db
+.coverage
 
 # Informes de sesión
 FINAL_REPORT.md
