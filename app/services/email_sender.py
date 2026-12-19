@@ -17,6 +17,10 @@ class EmailSender:
 
     def __init__(self) -> None:
         """Inicializa el SDK de Resend y el entorno de plantillas Jinja2."""
+        if not settings.RESEND_API_KEY:
+            raise ValueError(
+                "RESEND_API_KEY es requerido para EmailSender pero no está configurado"
+            )
         resend.api_key = settings.RESEND_API_KEY
 
         self.entorno_jinja = Environment(

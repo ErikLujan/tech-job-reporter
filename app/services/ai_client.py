@@ -20,6 +20,10 @@ class AIClient:
     """
 
     def __init__(self) -> None:
+        if not settings.GEMINI_API_KEY:
+            raise ValueError(
+                "GEMINI_API_KEY es requerido para AIClient pero no está configurado"
+            )
         self.client = genai.Client(api_key=settings.GEMINI_API_KEY)
         self.model_name = settings.GEMINI_MODEL
 

@@ -39,11 +39,11 @@ class Settings(BaseSettings):
     # Credenciales de Resend
     # IMPORTANTE: EMAIL_SENDER debe ser un dominio verificado en Resend (ej. reportes@tudominio.com)
     # o el correo rebotará. onboarding@resend.dev funciona solo para pruebas en cuentas propias.
-    RESEND_API_KEY: str
-    EMAIL_SENDER: str
+    RESEND_API_KEY: str | None = None
+    EMAIL_SENDER: str | None = None
 
     # API key de Gemini
-    GEMINI_API_KEY: str
+    GEMINI_API_KEY: str | None = None
     GEMINI_MODEL: str = "gemini-2.5-flash"
 
     # Configuración del scraper
