@@ -26,7 +26,11 @@ class PDFGenerator:
         if not datos_analisis.get("hay_datos") or not datos_analisis.get(
             "top_tecnologias"
         ):
-            logger.info("No hay datos suficientes para generar el PDF.")
+            logger.info(
+                "No hay datos suficientes para generar el PDF (hay_datos=%s, top_tecnologias=%s)",
+                datos_analisis.get("hay_datos"),
+                bool(datos_analisis.get("top_tecnologias")),
+            )
             return None
 
         color_tech_blue = CHART_COLOR
@@ -36,6 +40,8 @@ class PDFGenerator:
             ruta_grafico = tmp_chart.name
         with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_pdf:
             ruta_pdf = tmp_pdf.name
+
+        logger.info("Iniciando generación de PDF: %s", ruta_pdf)
 
         try:
             # Casteamos la estructura conocida del output de DataAnalyzer
@@ -85,6 +91,7 @@ class PDFGenerator:
 
             plt.savefig(ruta_grafico, dpi=200, bbox_inches="tight")
             plt.close()
+            logger.info("Gráfico guardado en: %s", ruta_grafico)
 
             pdf = FPDF()
             pdf.set_auto_page_break(auto=True, margin=15)

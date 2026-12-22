@@ -274,6 +274,7 @@
             </div>
             {% endif %}
 
+            {% if top_tecnologias %}
             <div class="section-title">Top Tecnologías Más Demandadas</div>
             <div class="section-note">Top tecnologías del mercado general (últimos 7 días)</div>
 
@@ -302,6 +303,11 @@
                     {% endfor %}
                 </tbody>
             </table>
+            {% else %}
+            <div class="section-title">Top Tecnologías Más Demandadas</div>
+            <div class="section-note">Top tecnologías del mercado general (últimos 7 días)</div>
+            <p style="color: #6b7280; font-style: italic; padding: 16px; background-color: #f8fafc; border-radius: 8px; border: 1px solid #e5e7eb;">No hay tecnologías registradas este día.</p>
+            {% endif %}
         </div>
 
         <div class="footer">

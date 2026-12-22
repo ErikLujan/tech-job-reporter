@@ -8,14 +8,20 @@ Pipeline ETL (Extract, Transform, Load) automatizado y serverless construido con
 
 El pipeline se ejecuta automáticamente vía GitHub Actions con la siguiente programación:
 
-- **Cron expression (ETL):** `30 12 * * *`
-- **Significado:** Diario a las 12:30 UTC
-- **Zona horaria Argentina (UTC-3):** Diario a las 09:30 AM
-- **Cron expression (Scraper):** `0 6 * * *`
-- **Significado:** Diario a las 06:00 UTC
+### ETL (Reporter)
+- **Ventana horaria Argentina (UTC-3):** Diario 08:30-12:30
+- **Triggers UTC:** `30 11 * * *` (11:30 UTC = 08:30 AR), `0 13 * * *` (13:00 UTC = 10:00 AR), `30 14 * * *` (14:30 UTC = 11:30 AR)
+- **Ventana cubierta:** 08:30-12:30 Argentina (UTC-3)
+
+### Scraper
+- **Ventana horaria Argentina (UTC-3):** Diario 03:00-06:00
+- **Triggers UTC:** `0 6 * * *` (06:00 UTC = 03:00 AR), `30 7 * * *` (07:30 UTC = 04:30 AR), `30 8 * * *` (08:30 UTC = 05:30 AR)
+- **Ventana cubierta:** 03:00-06:00 Argentina (UTC-3)
+
+### Común
 - **Desencadenador manual:** Disponible vía `workflow_dispatch` en la pestaña Actions de GitHub
 
-> **Nota:** GitHub Actions ejecuta los cron jobs en UTC. La expresión `30 12 * * *` se traduce a diario 12:30 UTC, que corresponde a las 09:30 AM en Argentina (UTC-3) durante el horario estándar.
+> **Nota:** GitHub Actions ejecuta los cron jobs con retraso variable (hasta varias horas). Múltiples triggers (ETL: 11:30, 13:00, 14:30 UTC; Scraper: 06:00, 07:30, 08:30 UTC) aumentan la probabilidad de ejecución dentro de la ventana deseada. No se garantiza la ejecución exacta al minuto configurado.
 
 ---
 
@@ -305,8 +311,8 @@ El repositorio incluye dos workflows que comparten los mismos secretos (`SUPABAS
 
 | Workflow | Trigger | Qué hace |
 |----------|---------|----------|
-| `reporter.yml` | Cron diario (12:30 UTC = 09:30 Argentina) + `workflow_dispatch` | Ejecuta `uv run python -m app.main` (solo ETL, reporte diario) |
-| `scraper.yml` | Cron diario (06:00 UTC) + `workflow_dispatch` | Ejecuta `uv run python -m app.main scrape --todas` (scraper completo) |
+| `reporter.yml` | Cron diario múltiple (11:30, 13:00, 14:30 UTC = 08:30-12:30 AR) + `workflow_dispatch` | Ejecuta `uv run python -m app.main` (ETL diario, reporte con top_tecnologias y dream jobs) |
+| `scraper.yml` | Cron diario múltiple (06:00, 07:30, 08:30 UTC = 03:00-06:00 AR) + `workflow_dispatch` | Ejecuta `uv run python -m app.main scrape --todas` (scraper completo) |
 
 Ambos workflows usan `permissions: contents: read`, `timeout-minutes`, `concurrency` y `astral-sh/setup-uv@v2` con `uv sync --frozen` (Python se aprovisiona desde `.python-version`).
 
