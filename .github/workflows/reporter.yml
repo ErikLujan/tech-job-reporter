@@ -2,7 +2,10 @@ name: Tech Job Reporter Automático
 
 on:
   schedule:
-    - cron: '30 12 * * *'  # Diario 12:30 UTC = 9:30 AM Argentina (UTC-3)
+    # Argentina 08:30-12:30 (UTC-3) = 11:30-15:30 UTC
+    - cron: '30 11 * * *'  # 11:30 UTC = 08:30 Argentina
+    - cron: '0 13 * * *'   # 13:00 UTC = 10:00 Argentina
+    - cron: '30 14 * * *'  # 14:30 UTC = 11:30 Argentina
   workflow_dispatch:
 
 permissions:
@@ -34,3 +37,7 @@ jobs:
           EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: uv run python -m app.main
+
+# Nota: GitHub Actions ejecuta los cron jobs con retraso variable (hasta varias horas).
+# Múltiples triggers (11:30, 13:00, 14:30 UTC) cubren la ventana 08:30-12:30 Argentina (UTC-3).
+# No se garantiza la ejecución exacta al minuto configurado.

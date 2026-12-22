@@ -2,7 +2,10 @@ name: Tech Job Scraper Diario
 
 on:
   schedule:
-    - cron: '0 6 * * *'  # Diario 06:00 UTC = 03:00 AM Argentina (UTC-3)
+    # Argentina 03:00-06:00 (UTC-3) = 06:00-09:00 UTC
+    - cron: '0 6 * * *'   # 06:00 UTC = 03:00 Argentina
+    - cron: '30 7 * * *'  # 07:30 UTC = 04:30 Argentina
+    - cron: '30 8 * * *'  # 08:30 UTC = 05:30 Argentina
   workflow_dispatch:
 
 permissions:
@@ -34,3 +37,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: uv run python -m app.main scrape --todas
+
+# Nota: GitHub Actions ejecuta los cron jobs con retraso variable (hasta varias horas).
+# Múltiples triggers (06:00, 07:30, 08:30 UTC) cubren la ventana 03:00-06:00 Argentina (UTC-3).
+# No se garantiza la ejecución exacta al minuto configurado.

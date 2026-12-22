@@ -78,12 +78,20 @@ class EmailSender:
                     with open(ruta_pdf, "rb") as f:
                         contenido_pdf = f.read()
 
-                    parametros_email["attachments"] = [
-                        {
-                            "filename": "Tech_Report_Semanal.pdf",
-                            "content": base64.b64encode(contenido_pdf).decode(),
-                        }
-                    ]
+                    if not contenido_pdf:
+                        logger.warning(
+                            "PDF generado está vacío, se enviará sin adjunto"
+                        )
+                    else:
+                        parametros_email["attachments"] = [
+                            {
+                                "filename": "Tech_Report_Semanal.pdf",
+                                "content": base64.b64encode(contenido_pdf).decode(),
+                            }
+                        ]
+                        logger.info(
+                            "PDF adjuntado al email: %s bytes", len(contenido_pdf)
+                        )
                 except OSError as e:
                     logger.error("No se pudo leer el archivo PDF para adjuntar: %s", e)
 

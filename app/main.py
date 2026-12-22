@@ -54,6 +54,10 @@ def etl() -> None:
             return
 
         logger.info(
+            "Se encontraron %s ofertas no reportadas para procesar.", len(datos_crudos)
+        )
+
+        logger.info(
             "Se encontraron %s ofertas no reportadas para procesar.",
             len(datos_crudos),
         )
@@ -116,8 +120,17 @@ def etl() -> None:
                 resumen_ia = ai_client.generar_resumen(datos_analizados)
                 datos_analizados["ai_summary"] = resumen_ia
 
-                logger.info("  -> Generando reporte PDF...")
+                logger.info(
+                    "  -> Generando reporte PDF (ofertas: %d)...", len(datos_crudos)
+                )
                 ruta_pdf = pdf_generator.generar_reporte(datos_analizados)
+
+                if ruta_pdf:
+                    logger.info("  PDF generado correctamente: %s", ruta_pdf)
+                else:
+                    logger.warning(
+                        "  No se generó PDF (datos insuficientes o error en generación)"
+                    )
 
                 logger.info("  -> Enviando correo personalizado...")
                 email_sender.enviar_reporte(
@@ -128,7 +141,10 @@ def etl() -> None:
                     preferencias_busqueda=preferencias,
                 )
                 resend_ids.append(email)
-                logger.info("  Email enviado a %s", email)
+                if ruta_pdf:
+                    logger.info("  Email enviado a %s (con PDF adjunto)", email)
+                else:
+                    logger.info("  Email enviado a %s (sin PDF adjunto)", email)
 
             except Exception:
                 logger.exception("  Fallo aislado al procesar al usuario %s", nombre)
