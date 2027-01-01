@@ -90,7 +90,12 @@ def etl() -> None:
         for usuario in suscriptores:
             email = str(usuario["email"])
             nombre = str(usuario["nombre"])
-            preferencias = str(usuario["preferencias_busqueda"])
+            pref_raw = usuario["preferencias_busqueda"]
+            # preferencias_busqueda ahora es text[]; si es lista, unir con ' | ' para regex
+            if isinstance(pref_raw, list):
+                preferencias = " | ".join(str(p) for p in pref_raw if p)
+            else:
+                preferencias = str(pref_raw)
 
             logger.info("\n--- Procesando reporte para: %s (%s) ---", nombre, email)
             ruta_pdf: str | None = None

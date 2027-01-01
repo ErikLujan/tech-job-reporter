@@ -15,7 +15,7 @@ class DataAnalyzer:
     """
 
     def generar_estadisticas(
-        self, datos_crudos: list[dict[str, object]], patron_busqueda: str
+        self, datos_crudos: list[dict[str, object]], patron_busqueda: str | list[str]
     ) -> dict[str, object]:
         """
         Toma una lista de ofertas laborales y calcula métricas clave,
@@ -41,9 +41,13 @@ class DataAnalyzer:
             total_ofertas = len(df)
 
             # --- Motor de búsqueda de Dream Jobs ---
-            mask_dream = df["titulo"].str.contains(
-                patron_busqueda, case=False, na=False
-            )
+            # patron_busqueda puede ser str o list; si es lista, unir con '|' para regex OR
+            if isinstance(patron_busqueda, list):
+                patron_regex = " | ".join(str(p) for p in patron_busqueda if p)
+            else:
+                patron_regex = str(patron_busqueda)
+
+            mask_dream = df["titulo"].str.contains(patron_regex, case=False, na=False)
             df_dream_jobs = df[mask_dream].head(DREAM_JOBS_LIMIT)
 
             dream_jobs = (
