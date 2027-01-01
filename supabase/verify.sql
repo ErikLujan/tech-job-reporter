@@ -1,7 +1,7 @@
 -- tech-job-reporter — verificación post-bootstrap (solo lectura)
 --
 -- Resultado esperado:
---   1) Columnas: 6 filas para suscriptores, 8 para ofertas_laborales, 4 para
+--   1) Columnas: 6 filas para suscriptores (preferencias_busqueda es text[]), 8 para ofertas_laborales, 4 para
 --      estadisticas_diarias y 3 para ofertas_reportadas (21 filas en total),
 --      ordenadas por tabla y posición.
 --   2) Conteos: 4 filas (una por tabla) con el número actual de registros; en un

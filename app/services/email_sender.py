@@ -34,7 +34,7 @@ class EmailSender:
         destinatario: str,
         nombre_usuario: str,
         ruta_pdf: str | None = None,
-        preferencias_busqueda: str | None = None,
+        preferencias_busqueda: str | list[str] | None = None,
     ) -> None:
         """
         Toma los datos analizados, renderiza el HTML y dispara el correo al suscriptor.
@@ -45,7 +45,7 @@ class EmailSender:
         - destinatario (str): El email del usuario que recibe el reporte.
         - nombre_usuario (str): El nombre del usuario.
         - ruta_pdf (str | None): Ruta local al archivo PDF generado, opcional.
-        - preferencias_busqueda (str | None): Preferencia de búsqueda del suscriptor, para mostrarla en el reporte.
+        - preferencias_busqueda (str | list[str] | None): Preferencia(s) de búsqueda del suscriptor, para mostrarla en el reporte.
         """
 
         if not datos_analisis.get("hay_datos"):
@@ -57,13 +57,21 @@ class EmailSender:
 
         try:
             template = self.entorno_jinja.get_template("email_body.html")
+            # Preparar preferencias para el template: si es lista, unir con ', '
+            if isinstance(preferencias_busqueda, list):
+                pref_display = ", ".join(str(p) for p in preferencias_busqueda if p)
+            else:
+                pref_display = (
+                    str(preferencias_busqueda) if preferencias_busqueda else ""
+                )
+
             html_renderizado = template.render(
                 nombre=nombre_usuario,
                 total_ofertas=datos_analisis["total_ofertas"],
                 top_tecnologias=datos_analisis["top_tecnologias"],
                 dream_jobs=datos_analisis.get("dream_jobs", []),
                 ai_summary=datos_analisis.get("ai_summary", ""),
-                preferencias_busqueda=preferencias_busqueda or "",
+                preferencias_busqueda=pref_display,
             )
 
             parametros_email: dict[str, object] = {

@@ -18,10 +18,16 @@ create table if not exists public.suscriptores (
     id uuid primary key default gen_random_uuid(),
     email text not null unique,
     nombre text not null,
-    preferencias_busqueda text not null default '',
+    preferencias_busqueda text[] not null default '{}',
     activo boolean not null default true,
     creado_en timestamptz not null default now()
 );
+
+-- Migración para instalaciones existentes: convierte preferencias_busqueda de text a text[]
+-- Ejecutar solo si la columna es de tipo text (no text[])
+-- alter table public.suscriptores
+-- alter column preferencias_busqueda type text[]
+-- using array[preferencias_busqueda]::text[];
 
 create table if not exists public.ofertas_laborales (
     id uuid primary key default gen_random_uuid(),
